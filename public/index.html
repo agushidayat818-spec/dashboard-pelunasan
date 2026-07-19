@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<!-- Invoice English V5: FULL PAYMENT for single payment; LUNAS for DP + final settlement -->
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Dashboard pelunasan vendor profesional dengan penyimpanan browser, pengelolaan pembayaran, dan invoice PDF.">
+  <meta name="theme-color" content="#150E11">
+  <title>Dashboard Pelunasan Vendor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-locked">
+
+  <section class="auth-gate" id="authGate" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <h1 id="authTitle">Selamat Datang</h1>
+      <p class="auth-description">Masukkan nama login dan password untuk membuka Dashboard Pelunasan Vendor.</p>
+
+      <form class="auth-form" id="authForm" novalidate>
+        <label for="loginUsername">Nama login</label>
+        <div class="auth-input-control auth-username-control">
+          <input
+            type="text"
+            id="loginUsername"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="Masukkan nama login"
+            required
+            autofocus
+          >
+        </div>
+
+        <label for="loginPassword">Password</label>
+        <div class="auth-input-control auth-password-control">
+          <input
+            type="password"
+            id="loginPassword"
+            name="password"
+            autocomplete="current-password"
+            placeholder="Masukkan password"
+            required
+          >
+        </div>
+
+        <div class="auth-form-meta">
+          <span>Akses internal</span>
+          <span>Sesi aman</span>
+        </div>
+
+        <p class="auth-error" id="loginError" role="alert" aria-live="polite"></p>
+
+        <button type="submit" class="auth-submit" id="loginSubmit">Masuk ke Dashboard</button>
+      </form>
+
+      <div class="auth-security-note">
+        <span class="auth-security-icon" aria-hidden="true">◆</span>
+        <span>Sesi berakhir saat tab atau browser ditutup, atau ketika tombol Keluar digunakan.</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="dashboardApp" class="dashboard-app" hidden aria-hidden="true">
+
+
+  <a class="skip-link" href="#content">Lewati ke data dashboard</a>
+
+  <div class="header">
+    <div>
+      <p class="header-eyebrow">Studio Ledger · Vendor Settlement</p>
+      <h1>Dashboard Pelunasan Vendor</h1>
+      <p></p>
+    </div>
+    <div class="header-actions-panel">
+      <div class="session-identity" aria-label="Pengguna aktif">
+        <span class="session-avatar" aria-hidden="true">SL</span>
+        <span class="session-copy">Login sebagai <strong id="currentUserLabel">Studio Ledger</strong></span>
+      </div>
+      <div class="header-actions">
+        <button class="btn primary" id="btnNew">➕ <span>Buat Baru</span></button>
+        <button class="btn" id="btnSync">🔄 <span>Refresh</span></button>
+        <button class="btn save-dashboard" id="btnSaveDashboard">💾 <span>Save</span></button>
+        <button class="btn" id="btnExportData">⬇️ <span>Export</span></button>
+        <button class="btn" id="btnImportData">⬆️ <span>Import</span></button>
+                <button class="btn danger-soft" id="btnResetData">🗑️ <span>Reset</span></button>
+        <button class="btn logout-button" id="btnLogout" type="button">🔒 <span>Keluar</span></button>
+        <input type="file" id="importDataFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="refresh-meta" id="refreshMeta">Memuat waktu…</div>
+    </div>
+  </div>
+
+  <div class="static-notice" role="note"><strong>Browser Storage Mode:</strong> Struktur dan tampilan mengikuti dashboard Google Apps Script. Data tambah, edit, pelunasan, dan hapus disimpan pada browser ini. Gunakan Export/Import JSON untuk pencadangan atau pemindahan data.</div>
+
+  <div class="summary-row" id="summaryRow">
+    <!-- diisi oleh JS -->
+  </div>
+
+  <div class="toolbar">
+    <div class="tab-row" id="tabRow"></div>
+    <div class="filter-row">
+      <div class="chip-row" id="chipRow"></div>
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" aria-label="Cari data vendor" placeholder="Cari vendor, judul, kategori, atau tanggal event…">
+      </div>
+    </div>
+  </div>
+
+  <div id="content" aria-live="polite">
+  <div class="loading-state" id="loadingState">
+    <span class="icon">⏳</span>
+    Memuat data vendor dari penyimpanan browser…
+  </div>
+</div>
+
+
+  <div class="modal-backdrop" id="newItemModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="newItemTitle">
+      <div class="modal-head">
+        <div>
+          <p class="header-eyebrow">Input Manual</p>
+          <h2 id="newItemTitle">Buat Item Pelunasan Baru</h2>
+          <p>Gunakan form ini untuk membuat rekap baru. Saat disimpan, data langsung masuk ke penyimpanan browser dan tampil kembali pada dashboard.</p>
+        </div>
+        <button class="modal-close" id="btnCloseNew" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-grid">
+          <div class="field"><label>Bulan</label><select id="newBulan">
+            <option value="JANUARI">JANUARI</option><option value="FEBRUARI">FEBRUARI</option><option value="MARET">MARET</option><option value="APRIL">APRIL</option><option value="MEI">MEI</option><option value="JUNI">JUNI</option><option value="JULI">JULI</option><option value="AGUSTUS">AGUSTUS</option><option value="SEPTEMBER">SEPTEMBER</option><option value="OKTOBER">OKTOBER</option><option value="NOVEMBER">NOVEMBER</option><option value="DESEMBER">DESEMBER</option>
+          </select></div>
+          <div class="field"><label>Tahun</label><input type="number" id="newTahun" placeholder="2026"></div>
+          <div class="field"><label>Tanggal Transaksi</label><input type="text" id="newTanggalTransaksi" placeholder="cth: 7 Jan 2026"></div>
+          <div class="field"><label>Tanggal DP</label><input type="text" id="newTanggalDp" placeholder="cth: 7 Jan 2026"></div>
+          <div class="field"><label>Tanggal Event</label><input type="text" id="newTanggalEvent" placeholder="cth: 27 Jan 2026"></div>
+          <div class="field"><label>Kategori</label><select id="newKategori">
+            <option value="MODEL">MODEL</option>
+            <option value="HAIRDO">HAIRDO</option>
+            <option value="HIJAB DO">HIJAB DO</option>
+            <option value="CONTENT CREATOR">CONTENT CREATOR</option>
+            <option value="ASISTEN MAKE UP">ASISTEN MAKE UP</option>
+            <option value="MANUAL">MANUAL</option>
+          </select></div>
+          <div class="field"><label>Grup</label><input type="text" id="newGrup" placeholder="cth: CLASS / HAIRDO / HIJAB DO / WEDDING"></div>
+          <div class="field"><label>Nama Vendor / Model</label><input type="text" id="newVendor" placeholder="cth: Rebecca / Tatiya Sucitta"></div>
+          <div class="field"><label>DP Dibayar (Rp)</label><div class="money-control"><span class="money-prefix">Rp</span><input type="number" id="newDp" class="money" value="0"></div></div>
+          <div class="field"><label>Total Rate (Rp)</label><div class="money-control"><span class="money-prefix">Rp</span><input type="number" id="newRate" class="money" value="0"></div></div>
+          <div class="field"><label>Sisa Otomatis</label><div class="sisa-preview" id="newSisaPreview">Rp0</div></div>
+          <div class="field"><label>Tanggal Pelunasan</label><input type="text" id="newTanggalPelunasan" placeholder="isi jika sudah lunas"></div>
+          <div class="field"><label>Total Uang Pelunasan (Rp)</label><div class="money-control"><span class="money-prefix">Rp</span><input type="number" id="newTotalUangPelunasan" class="money" value="0"></div></div>
+          <div class="field"><label>Metode Pembayaran</label><input type="text" id="newPaymentMethod" value="Transfer Bank BCA (7773308243) " placeholder="cth: Transfer Bank BCA / Tunai"></div>
+          <div class="field"><label>Link DP</label><input type="url" id="newLinkDp" placeholder="paste link bukti DP"></div>
+          <div class="field"><label>Link Pelunasan</label><input type="url" id="newLinkPelunasan" placeholder="paste link bukti pelunasan"></div>
+          <div class="field span2"><label>Deskripsi</label><textarea id="newDeskripsi" placeholder="cth: MODEL REBECCA (DP MODEL VIP CLASS 27 JAN 26)"></textarea></div>
+          <div class="field span2"><label>Judul Kartu Vendor</label><input type="text" id="newJudulKartu" placeholder="cth: Sewa Assistant Make Up Candra / Invoice Candra Juli 2026"></div>
+          <div class="field span2"><label>Catatan</label><textarea id="newCatatan" placeholder="cth: pelunasan H-3 sebelum acara"></textarea></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" id="btnCancelNew">Batal</button>
+          <button class="btn-save" id="btnSaveNew">Simpan Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="lunasModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="lunasTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="lunasTitle">Tandai Lunas</h2>
+          <p>Isi tanggal pelunasan dan total uang pelunasan. Setelah disimpan, status item berubah menjadi LUNAS.</p>
+        </div>
+        <button class="modal-close" id="btnCloseLunas" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="lunasItemId">
+        <div class="field-grid">
+          <div class="field span2"><label>Vendor / Deskripsi</label><div class="sisa-preview" id="lunasItemLabel">-</div></div>
+          <div class="field"><label>Tanggal Pelunasan</label><input type="text" id="lunasTanggalPelunasan" placeholder="cth: 6 Jul 2026"></div>
+          <div class="field"><label>Total Uang Pelunasan (Rp)</label><div class="money-control"><span class="money-prefix">Rp</span><input type="number" id="lunasTotalUangPelunasan" class="money" value="0"></div></div>
+          <div class="field span2"><label>Metode Pembayaran</label><input type="text" id="lunasPaymentMethod" value="Transfer Bank BCA" placeholder="cth: Transfer Bank BCA / Tunai"></div>
+          <div class="field span2"><label>Sisa Sebelum Lunas</label><div class="sisa-preview" id="lunasSisaPreview">Rp0</div></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" id="btnCancelLunas">Batal</button>
+          <button class="btn-save" id="btnSaveLunas">Simpan Lunas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
